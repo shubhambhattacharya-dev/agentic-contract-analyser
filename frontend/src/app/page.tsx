@@ -39,6 +39,7 @@ export default function Page() {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [activeDocId, setActiveDocId] = useState<string | null>(null);
   const [tab, setTab] = useState<WorkspaceTab>("chat");
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const [uploading, setUploading] = useState(false);
   const [uploadPercent, setUploadPercent] = useState(0);
@@ -107,9 +108,6 @@ export default function Page() {
       setUploadPercent(0);
 
       try {
-        // The upload resolves with 202 once the file is stored and the
-        // document is queued; ingestion then finishes server-side. Poll the
-        // status endpoint so the "Processing…" phase covers the queue.
         const { document } = await uploadDocumentApi(file, setUploadPercent);
 
         await waitForDocument(document.documentId);
@@ -254,8 +252,33 @@ export default function Page() {
     [chat, selectedIds],
   );
 
+  const expandSidebarButton = sidebarCollapsed ? (
+    <button
+      type="button"
+      onClick={() => setSidebarCollapsed(false)}
+      aria-label="Open sidebar"
+      title="Open sidebar"
+      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 bg-white/80 px-2.5 py-1.5 text-xs font-semibold text-slate-700 shadow-sm backdrop-blur-md hover:border-blue-400 hover:text-blue-600 dark:border-slate-700/80 dark:bg-slate-900/80 dark:text-slate-200 dark:hover:border-blue-500 dark:hover:text-blue-300"
+    >
+      <svg className="h-4 w-4 text-blue-600 dark:text-blue-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+        <path strokeLinecap="round" strokeLinejoin="round" d="M13 5l7 7-7 7M5 5l7 7-7 7" />
+      </svg>
+      <span>Menu</span>
+    </button>
+  ) : null;
+
   return (
-    <div className="flex h-screen overflow-hidden bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="relative flex h-screen overflow-hidden bg-gradient-to-br from-slate-50 via-slate-100/70 to-blue-50/40 text-slate-900 dark:from-slate-950 dark:via-slate-900 dark:to-slate-950 dark:text-slate-100">
+      {/* Subtle ambient background glow for frosted glass depth */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/3 h-96 w-96 rounded-full bg-blue-500/10 blur-3xl dark:bg-blue-500/10"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-24 right-1/4 h-96 w-96 rounded-full bg-indigo-500/10 blur-3xl dark:bg-indigo-500/10"
+      />
+
       <Sidebar
         view={view}
         onView={(next) => {
@@ -272,140 +295,159 @@ export default function Page() {
         uploadError={uploadError}
         theme={theme}
         onToggleTheme={toggle}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed((prev) => !prev)}
       />
 
-      <main className="flex min-w-0 flex-1 flex-col">
+      <main className="relative z-10 flex min-w-0 flex-1 flex-col">
         {view === "documents" ? (
-          <section className="min-h-0 flex-1 overflow-y-auto p-6">
-            <div className="mb-4 flex items-center justify-between">
-              <h1 className="text-xl font-bold">Documents</h1>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Select up to {MAX_SELECTED} documents to chat across.
-              </p>
+          <section className="min-h-0 flex-1 overflow-y-auto p-6 md:p-8">
+            <div className="mx-auto max-w-5xl">
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200/80 bg-white/70 px-5 py-4 shadow-sm backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/70">
+                <div className="flex items-center gap-3">
+                  {expandSidebarButton}
+                  <div>
+                    <h1 className="text-xl font-bold tracking-tight">Documents</h1>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                      Select up to {MAX_SELECTED} documents to chat across with deterministic quote verification.
+                    </p>
+                  </div>
+                </div>
+
+                {selectedIds.length > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!activeDocId) setActiveDocId(selectedIds[0]!);
+                      setView("chat");
+                    }}
+                    className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-blue-600/20 hover:from-blue-700 hover:to-indigo-700"
+                  >
+                    Chat with {selectedIds.length} selected document
+                    {selectedIds.length > 1 ? "s" : ""} →
+                  </button>
+                ) : null}
+              </div>
+
+              <Library
+                documents={documents}
+                loading={libraryLoading}
+                error={libraryError}
+                selectedIds={selectedIds}
+                activeDocId={activeDocId}
+                onToggleSelect={handleToggleSelect}
+                onOpen={handleOpen}
+                onDelete={handleDelete}
+                deletingDocId={deletingDocId}
+                onRetry={refreshLibrary}
+                onGoUpload={() =>
+                  document
+                    .querySelector<HTMLInputElement>(
+                      'input[aria-label^="Upload a contract"]',
+                    )
+                    ?.click()
+                }
+              />
             </div>
-
-            {selectedIds.length > 0 ? (
-              <button
-                type="button"
-                onClick={() => {
-                  if (!activeDocId) setActiveDocId(selectedIds[0]!);
-                  setView("chat");
-                }}
-                className="mb-4 rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700"
-              >
-                Chat with {selectedIds.length} selected document
-                {selectedIds.length > 1 ? "s" : ""} →
-              </button>
-            ) : null}
-
-            <Library
-              documents={documents}
-              loading={libraryLoading}
-              error={libraryError}
-              selectedIds={selectedIds}
-              activeDocId={activeDocId}
-              onToggleSelect={handleToggleSelect}
-              onOpen={handleOpen}
-              onDelete={handleDelete}
-              deletingDocId={deletingDocId}
-              onRetry={refreshLibrary}
-              onGoUpload={() =>
-                document
-                  .querySelector<HTMLInputElement>(
-                    'input[aria-label^="Upload a contract"]',
-                  )
-                  ?.click()
-              }
-            />
           </section>
         ) : view === "compare" ? (
-          <section className="min-h-0 flex-1">
-            <ComparePanel
-              documents={documents}
-              onOpenEvidence={(documentId, startOffset) => {
-                setActiveDocId(documentId);
-                setViewerFocus({
-                  documentId,
-                  startOffset,
-                  endOffset: startOffset !== null ? startOffset + 400 : null,
-                  nonce: Date.now(),
-                });
-                setView("chat");
-              }}
-            />
+          <section className="flex min-h-0 flex-1 flex-col">
+            {sidebarCollapsed ? (
+              <div className="border-b border-slate-200/80 bg-white/70 px-4 py-2.5 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/70">
+                {expandSidebarButton}
+              </div>
+            ) : null}
+            <div className="min-h-0 flex-1">
+              <ComparePanel
+                documents={documents}
+                onOpenEvidence={(documentId, startOffset) => {
+                  setActiveDocId(documentId);
+                  setViewerFocus({
+                    documentId,
+                    startOffset,
+                    endOffset: startOffset !== null ? startOffset + 400 : null,
+                    nonce: Date.now(),
+                  });
+                  setView("chat");
+                }}
+              />
+            </div>
           </section>
         ) : (
           <section className="flex min-h-0 flex-1 flex-col">
             {activeDocument ? (
               <>
-                <header className="border-b border-slate-200 p-4 dark:border-slate-800">
+                <header className="border-b border-slate-200/80 bg-white/75 px-5 py-3.5 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/75">
                   <div className="flex flex-wrap items-center gap-3">
-                    <h1 className="min-w-0 flex-1 truncate text-xl font-bold">
+                    {expandSidebarButton}
+                    <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">
                       {activeDocument.originalName}
                     </h1>
                     <StatusChip status="ready" />
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
+                    <span className="rounded-lg border border-slate-200/70 bg-slate-100/70 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:border-slate-800 dark:bg-slate-800/70 dark:text-slate-300">
                       {activeDocument.pageCount} pages ·{" "}
                       {Math.round(activeDocument.sizeBytes / 1024)} KB
                     </span>
                   </div>
 
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
-                    <span className="text-xs text-slate-500 dark:text-slate-400">
-                      Selected ({selectedIds.length}):
-                    </span>
-                    {selectedIds.map((id) => (
-                      <span
-                        key={id}
-                        className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-900"
-                      >
-                        <span className="max-w-[140px] truncate">
-                          {documentNames[id] ?? id}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleSelect(id)}
-                          aria-label={`Remove ${documentNames[id] ?? id} from selection`}
-                          className="text-slate-400 hover:text-red-500"
-                        >
-                          ×
-                        </button>
+                  <div className="mt-2.5 flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                        Selected ({selectedIds.length}):
                       </span>
-                    ))}
-                    {selectedIds.length === 0 ? (
-                      <button
-                        type="button"
-                        onClick={() => setView("documents")}
-                        className="text-xs font-medium text-blue-600 dark:text-blue-400"
-                      >
-                        + Add document
-                      </button>
-                    ) : null}
-                  </div>
-
-                  <div
-                    className="mt-3 flex gap-1"
-                    role="tablist"
-                    aria-label="Workspace views"
-                  >
-                    {(["chat", "sections", "metadata"] as WorkspaceTab[]).map(
-                      (candidate) => (
-                        <button
-                          key={candidate}
-                          type="button"
-                          role="tab"
-                          aria-selected={tab === candidate}
-                          onClick={() => setTab(candidate)}
-                          className={`rounded-lg px-3 py-1.5 text-sm font-medium capitalize ${
-                            tab === candidate
-                              ? "bg-blue-50 text-blue-700 dark:bg-blue-950 dark:text-blue-300"
-                              : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
-                          }`}
+                      {selectedIds.map((id) => (
+                        <span
+                          key={id}
+                          className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/80 px-2.5 py-0.5 text-xs font-medium shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-800/80"
                         >
-                          {candidate}
+                          <span className="max-w-[140px] truncate">
+                            {documentNames[id] ?? id}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSelect(id)}
+                            aria-label={`Remove ${documentNames[id] ?? id} from selection`}
+                            className="text-slate-400 hover:text-red-500"
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                      {selectedIds.length === 0 ? (
+                        <button
+                          type="button"
+                          onClick={() => setView("documents")}
+                          className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400"
+                        >
+                          + Add document
                         </button>
-                      ),
-                    )}
+                      ) : null}
+                    </div>
+
+                    <div
+                      className="flex gap-1 rounded-xl border border-slate-200/70 bg-slate-100/70 p-1 dark:border-slate-800 dark:bg-slate-800/60"
+                      role="tablist"
+                      aria-label="Workspace views"
+                    >
+                      {(["chat", "sections", "metadata"] as WorkspaceTab[]).map(
+                        (candidate) => (
+                          <button
+                            key={candidate}
+                            type="button"
+                            role="tab"
+                            aria-selected={tab === candidate}
+                            onClick={() => setTab(candidate)}
+                            className={`rounded-lg px-3 py-1 text-xs font-semibold capitalize transition-all ${
+                              tab === candidate
+                                ? "bg-white text-blue-700 shadow-sm dark:bg-slate-900 dark:text-blue-300"
+                                : "text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"
+                            }`}
+                          >
+                            {candidate}
+                          </button>
+                        ),
+                      )}
+                    </div>
                   </div>
                 </header>
 
@@ -436,14 +478,21 @@ export default function Page() {
                     )}
                   </div>
 
-                  <div className="min-h-0 lg:w-[42%]">
+                  <div className="min-h-0 lg:w-[44%]">
                     <ViewerPanel document={activeDocument} focus={viewerFocus} />
                   </div>
                 </div>
               </>
             ) : (
-              <div className="flex h-full items-center justify-center p-6 text-center text-sm text-slate-500 dark:text-slate-400">
-                Open a document from the library to start chatting with it.
+              <div className="flex h-full flex-col">
+                {sidebarCollapsed ? (
+                  <div className="border-b border-slate-200/80 bg-white/70 px-4 py-2.5 backdrop-blur-xl dark:border-slate-800/80 dark:bg-slate-900/70">
+                    {expandSidebarButton}
+                  </div>
+                ) : null}
+                <div className="flex flex-1 items-center justify-center p-6 text-center text-sm text-slate-500 dark:text-slate-400">
+                  Open a document from the library to start chatting with it.
+                </div>
               </div>
             )}
           </section>

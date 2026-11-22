@@ -430,39 +430,63 @@ export async function compareDocuments(options: {
 
   const aligned = alignSections(sectionsA, sectionsB);
 
+  const pendingPairs = aligned
+    .map((pair) => {
+      const kind: ChangeKind =
+        pair.textA === null ? "added" : pair.textB === null ? "removed" : "changed";
+
+      if (
+        kind === "changed" &&
+        normalizeText(stripSectionNumber(pair.textA!)) ===
+          normalizeText(stripSectionNumber(pair.textB!))
+      ) {
+        return null;
+      }
+
+      const severity = classifyChange(pair.textA, pair.textB);
+      const label = [
+        pair.sectionNumber ? `Section ${pair.sectionNumber}` : "Clause",
+        "—",
+        sectionLabel(pair.textA ?? pair.textB ?? ""),
+      ].join(" ");
+
+      return { pair, kind, severity, label };
+    })
+    .filter(
+      (
+        item,
+      ): item is {
+        pair: AlignedPair;
+        kind: ChangeKind;
+        severity: Severity;
+        label: string;
+      } => item !== null,
+    );
+
+  // Bounded concurrency (4 at a time) keeps multi-clause diffs well under
+  // HTTP timeout limits without bursting upstream LLM rate limits.
+  const SUMMARY_CONCURRENCY = 4;
   const changes: ComparisonChange[] = [];
 
-  for (const pair of aligned) {
-    const kind: ChangeKind =
-      pair.textA === null ? "added" : pair.textB === null ? "removed" : "changed";
+  for (let i = 0; i < pendingPairs.length; i += SUMMARY_CONCURRENCY) {
+    const batch = pendingPairs.slice(i, i + SUMMARY_CONCURRENCY);
+    const batchResults = await Promise.all(
+      batch.map(async ({ pair, kind, severity, label }) => {
+        const llm = await llmSummary(kind, pair.textA, pair.textB);
 
-    if (
-      kind === "changed" &&
-      normalizeText(stripSectionNumber(pair.textA!)) ===
-        normalizeText(stripSectionNumber(pair.textB!))
-    ) {
-      continue;
-    }
+        return {
+          kind,
+          severity,
+          label,
+          sectionNumber: pair.sectionNumber,
+          textA: pair.textA,
+          textB: pair.textB,
+          summary: llm ?? deterministicSummary(kind, pair.textA, pair.textB),
+        };
+      }),
+    );
 
-    const severity = classifyChange(pair.textA, pair.textB);
-
-    const llm = await llmSummary(kind, pair.textA, pair.textB);
-
-    const label = [
-      pair.sectionNumber ? `Section ${pair.sectionNumber}` : "Clause",
-      "—",
-      sectionLabel(pair.textA ?? pair.textB ?? ""),
-    ].join(" ");
-
-    changes.push({
-      kind,
-      severity,
-      label,
-      sectionNumber: pair.sectionNumber,
-      textA: pair.textA,
-      textB: pair.textB,
-      summary: llm ?? deterministicSummary(kind, pair.textA, pair.textB),
-    });
+    changes.push(...batchResults);
   }
 
   changes.sort((a, b) => SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity]);

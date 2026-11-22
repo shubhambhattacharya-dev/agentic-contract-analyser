@@ -360,7 +360,7 @@ export async function* chatService(
     //     A quote is attributed only to the document whose canonical text
     //     actually contains it (never to the whole selection).
     const verifiedSources: NonNullable<ChatMessage["sources"]> = [];
-    let rejectedCount = 0;
+    const verifiedCandidateKeys = new Set<string>();
 
     for (const documentId of request.documentIds) {
       if (signal?.aborted) {
@@ -394,6 +394,8 @@ export async function* chatService(
           continue;
         }
 
+        verifiedCandidateKeys.add(candidate.trim().toLocaleLowerCase("en"));
+
         const source = {
           chunkId: result.chunkId ?? "unknown",
           parentId: result.parentId ?? null,
@@ -415,7 +417,11 @@ export async function* chatService(
       }
     }
 
-    rejectedCount = candidates.length - verifiedSources.length;
+    const rejectedCandidates = candidates.filter(
+      (candidate) =>
+        !verifiedCandidateKeys.has(candidate.trim().toLocaleLowerCase("en")),
+    );
+    const rejectedCount = rejectedCandidates.length;
 
     if (rejectedCount > 0) {
       yield {
@@ -427,7 +433,7 @@ export async function* chatService(
             : `${rejectedCount} quotes could not be verified against the document text and were removed.`,
       };
 
-      for (const candidate of candidates) {
+      for (const candidate of rejectedCandidates) {
         yield {
           type: "quote_rejected",
           quote: candidate,

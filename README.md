@@ -1,5 +1,8 @@
 # Elcara — Agentic Contract Analyser
 
+> **Live Demo:** [agentic-contract-analyser-xbni.vercel.app](https://agentic-contract-analyser-xbni.vercel.app/)  
+> **Backend API:** [agentic-contract-analyser-5pti.onrender.com](https://agentic-contract-analyser-5pti.onrender.com/health)
+
 Upload a legal contract (PDF or DOCX), ask questions about it in a chat, and get
 answers backed by **verified quotes**: every quote is located in the canonical
 document text by deterministic code before it is shown — invented or

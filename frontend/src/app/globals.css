@@ -2,9 +2,27 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Body fallback colors driven by the theme class (tokens kept minimal). */
 body {
-  @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100;
+  @apply bg-slate-50 text-slate-900 antialiased selection:bg-blue-500/20 selection:text-blue-700 dark:bg-slate-950 dark:text-slate-100 dark:selection:bg-blue-400/20 dark:selection:text-blue-200;
+}
+
+/* Natural interaction feedback & WCAG 1.4.11 visible keyboard focus rings */
+:where(button) {
+  transition:
+    box-shadow 150ms ease-out,
+    scale 150ms ease-out,
+    background-color 150ms ease-out,
+    border-color 150ms ease-out,
+    color 150ms ease-out;
+}
+
+button:active:not(:disabled) {
+  scale: 0.98;
+}
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid CanvasText;
+  outline-offset: 2px;
 }
 
 /* Thin, theme-aware scrollbars for the workspace panes. */
