@@ -48,7 +48,7 @@ the document at the exact verified passage, highlighted.
 
 ```
 frontend/  Next.js 14 (App Router) + Tailwind — Vercel
-  src/lib/       typed API client, SSE parser, highlight math (pure, tested)
+  src/lib/       same-origin API client, SSE parser, highlight math (pure, tested)
   src/hooks/     chat state machine (abort-safe), theme
   src/components/ sidebar, library, chat, viewer, sections, metadata, compare
 backend/   Express 5 + TypeScript (strict) API server — Render
@@ -104,8 +104,8 @@ fail-safe, with `LANGFUSE_LOG_CONTENT=true` opted-in for raw prompts.
 ## Deployment
 
 - **Backend → Render**: Blueprint from `render.yaml` (build `npm ci && npm run build`, start `node dist/index.js`, health `/health`). Env: `NODE_ENV=production`, Upstash Redis REST credentials, Vercel Blob token, provider keys, `ALLOWED_ORIGINS=https://<your-vercel-url>`.
-- **Frontend → Vercel**: root directory `frontend`, env `NEXT_PUBLIC_API_URL=https://<render-app>.onrender.com`.
-- Cookies are `SameSite=None; Secure` in production for the cross-origin flow; CORS is origin-restricted via `ALLOWED_ORIGINS`.
+- **Frontend → Vercel**: root directory `frontend`, env `API_ORIGIN=https://<render-app>.onrender.com`. `NEXT_PUBLIC_API_URL` is accepted as a migration fallback for the rewrite destination.
+- Browser requests stay on the Vercel origin; Next.js rewrites `/api` and `/health` to Render. The session cookie is host-only, `HttpOnly`, `SameSite=Lax`, and `Secure` in production. CORS remains restricted through Render's `ALLOWED_ORIGINS`.
 
 ## Part C — Option 2: agentic document research
 
@@ -119,7 +119,7 @@ verifier, so the agent cannot bypass grounding.
 
 ## Testing
 
-- Backend: **301 tests** (unit + integration) — chunker invariants and
+- Backend: **302 tests** (unit + integration) — chunker invariants and
   hardening (structured text, oversized tokens), BM25, stores, retrieval,
   verifier red-team cases, agent-loop safety, comparison, upload seam
   (202 → queue → ready/failed/cleanup), rate limiting (unit with injected

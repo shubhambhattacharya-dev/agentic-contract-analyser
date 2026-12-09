@@ -1,9 +1,9 @@
 // ─── Central typed API client ─────────────────────────────────────────────────
-// The ONLY module that talks to the backend. Base URL from NEXT_PUBLIC_API_URL
-// (empty = same origin, e.g. behind the dev proxy). Session lives in the
-// backend-set cookie — never in localStorage.
+// The ONLY module that talks to the backend. Requests stay same-origin; the
+// Next.js rewrite proxies /api to the backend so sessions do not depend on
+// cross-site cookies. Session lives in an HttpOnly cookie, never localStorage.
 
-const BASE = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+const BASE = "";
 
 export interface DocumentMeta {
   documentId: string;

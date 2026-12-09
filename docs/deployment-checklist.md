@@ -13,7 +13,7 @@
 | Storage (Vercel Blob) | ACTION | create Blob store → set `BLOB_READ_WRITE_TOKEN` |
 | AI providers | ACTION | set `GROQ_API_KEY`, `GOOGLE_GENERATIVE_AI_API_KEY` |
 | CORS | PASS | set `ALLOWED_ORIGINS=https://<vercel-url>` (env-driven) |
-| Cookies | PASS | production sets `SameSite=None; Secure` (cross-origin Vercel→Render) |
+| Cookies | PASS | browser uses same-origin Vercel proxy; production session is host-only `SameSite=Lax; Secure` |
 | Trust proxy | PASS | `app.set("trust proxy", 1)` |
 | SSE | PASS | streaming verified cross-origin via Next dev proxy; Render supports streaming responses |
 | Env validation | PASS | boot fails fast with clear messages if a var is missing |
@@ -26,10 +26,10 @@
 |------|--------|-------------------|
 | Production build | PASS | `npm run build` green (typecheck + tests included in CI) |
 | Tests | PASS | 18/18 (SSE parser, cancellation wiring, highlight math, upload validation) |
-| API URL | ACTION | set `NEXT_PUBLIC_API_URL=https://<render-backend>.onrender.com` |
+| API proxy | ACTION | set `API_ORIGIN=https://<render-backend>.onrender.com` in Vercel (`NEXT_PUBLIC_API_URL` remains a migration fallback) |
 | Secrets | PASS | only `NEXT_PUBLIC_*` is public; all provider keys live on Render |
 
-**Vercel setup:** Import repo → root directory `frontend` → framework auto-detects Next.js → add `NEXT_PUBLIC_API_URL` → Deploy.
+**Vercel setup:** Import repo → root directory `frontend` → framework auto-detects Next.js → add `API_ORIGIN=https://<render-backend>.onrender.com` → Deploy.
 
 ## Post-deploy verification (run against the live URLs)
 

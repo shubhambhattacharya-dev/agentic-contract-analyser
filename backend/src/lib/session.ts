@@ -70,17 +70,10 @@ export function createSessionCookie(
     `Max-Age=${SESSION_MAX_AGE_SEC}`,
   ];
 
+  parts.push("SameSite=Lax");
+
   if (isProduction) {
-    /*
-     * Frontend and backend deploy to different origins, so the session
-     * cookie is cross-site from the browser's perspective. Lax cookies are
-     * not sent on cross-origin XHR, which would silently reset the session
-     * on every request. None + Secure is the only combination that works
-     * for a cross-site SPA and stays secure.
-     */
-    parts.push("SameSite=None", "Secure");
-  } else {
-    parts.push("SameSite=Lax");
+    parts.push("Secure");
   }
 
   return parts.join("; ");
