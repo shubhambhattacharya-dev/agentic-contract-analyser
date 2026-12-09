@@ -63,6 +63,7 @@ function shutdown(signal: string): void {
       "Graceful shutdown timed out. Forcing exit.",
     );
 
+    server.closeAllConnections();
     process.exit(1);
   }, SHUTDOWN_TIMEOUT_MS);
 
@@ -77,8 +78,6 @@ function shutdown(signal: string): void {
     clearTimeout(forceExit);
     process.exit(0);
   });
-
-  server.closeAllConnections();
 }
 
 process.on("SIGTERM", () => shutdown("SIGTERM"));

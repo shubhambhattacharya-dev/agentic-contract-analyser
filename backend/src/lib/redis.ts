@@ -6,6 +6,7 @@ import { logger } from "./logger.js";
 export const redis = new Redis({
   host: env.REDIS_HOST,
   port: env.REDIS_PORT,
+  db: env.NODE_ENV === "test" ? env.REDIS_TEST_DB : env.REDIS_DB,
   password: env.REDIS_PASSWORD,
   maxRetriesPerRequest: 3,
   enableReadyCheck: true,

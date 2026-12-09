@@ -8,7 +8,7 @@ import type {
 import { env } from "../config/env.js";
 import { logger } from "../lib/logger.js";
 import { store } from "../lib/store.js";
-import { RateLimitError } from "./error-handler.js";
+import { AppError, HttpStatus, RateLimitError } from "./error-handler.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Fixed-window rate limiter (Redis-backed)
@@ -139,15 +139,18 @@ export function createRateLimiter(
 
       next(new RateLimitError());
     } catch (error) {
-      // Fail open: an unavailable Redis must not take the API down with it.
-      // The cost of a missed rejection is smaller than the cost of a hard
-      // outage — and the LLM providers have their own quotas upstream.
       logger.error(
         { err: error, bucket },
-        "Rate limiter counter failed — allowing request through.",
+        "Rate limiter counter failed — rejecting request.",
       );
 
-      next();
+      next(
+        new AppError(
+          "Rate limiting is temporarily unavailable. Please retry shortly.",
+          HttpStatus.SERVICE_UNAVAILABLE,
+          "RATE_LIMIT_UNAVAILABLE",
+        ),
+      );
     }
   };
 }

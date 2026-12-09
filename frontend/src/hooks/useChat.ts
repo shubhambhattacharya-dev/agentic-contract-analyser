@@ -88,9 +88,6 @@ export function useChat() {
       setError(null);
       setLive({ ...EMPTY_LIVE });
 
-      const controller = new AbortController();
-      controllerRef.current = controller;
-
       if (conversationId) {
         conversationRef.current = conversationId;
       }
@@ -185,7 +182,7 @@ export function useChat() {
         });
       };
 
-      api.streamChat(
+      controllerRef.current = api.streamChat(
         {
           documentIds,
           message: question,

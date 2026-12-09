@@ -25,7 +25,7 @@
 | Item | Status | Evidence / Action |
 |------|--------|-------------------|
 | Production build | PASS | `npm run build` green (typecheck + tests included in CI) |
-| Tests | PASS | 17/17 (SSE parser, highlight math, upload validation) |
+| Tests | PASS | 18/18 (SSE parser, cancellation wiring, highlight math, upload validation) |
 | API URL | ACTION | set `NEXT_PUBLIC_API_URL=https://<render-backend>.onrender.com` |
 | Secrets | PASS | only `NEXT_PUBLIC_*` is public; all provider keys live on Render |
 

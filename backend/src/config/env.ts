@@ -13,7 +13,7 @@ const ProviderSchema = {
 
     GEMINI_GENERATION_MODEL: z
       .string()
-      .default("gemini-2.5-flash"),
+      .default("gemini-3.6-flash"),
 
     GEMINI_EMBEDDING_MODEL: z
       .string()
@@ -123,6 +123,21 @@ const InfraSchema = z.object({
     .int()
     .positive()
     .default(6379),
+
+  REDIS_DB: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(15)
+    .default(0),
+
+  // Integration tests call FLUSHDB; isolate them from the development DB.
+  REDIS_TEST_DB: z.coerce
+    .number()
+    .int()
+    .min(0)
+    .max(15)
+    .default(15),
 
   REDIS_PASSWORD: z
     .string()

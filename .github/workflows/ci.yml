@@ -67,7 +67,7 @@ jobs:
           GROQ_API_KEY=test-groq-key-ci
           GROQ_GENERATION_MODEL=openai/gpt-oss-120b
           GOOGLE_GENERATIVE_AI_API_KEY=test-gemini-key-ci
-          GEMINI_GENERATION_MODEL=gemini-2.5-flash
+          GEMINI_GENERATION_MODEL=gemini-3.6-flash
           GEMINI_EMBEDDING_MODEL=gemini-embedding-2
           GENERATION_PROVIDER=groq
           EMBEDDING_PROVIDER=gemini

@@ -21,7 +21,7 @@ the document at the exact verified passage, highlighted.
 - **Rate limiting** — Redis-backed fixed-window counters on the LLM-spending
   endpoints (`upload`, `chat`, `compare`), per session with a per-IP ceiling
   (sessions are anonymous cookies and trivially rotated); `429` +
-  `RateLimit-*` + `Retry-After` headers; fails open if Redis is unreachable
+  `RateLimit-*` + `Retry-After` headers; returns `503` if Redis is unreachable
 - **Document library** — list, open, delete (deletes indexes + chats too),
   per-session isolation, processing status
 - **Grounded chat** — retrieval → evidence gate → (agent) → generation →
@@ -93,6 +93,9 @@ cd backend  && npm run typecheck && npm test && npm run build
 cd frontend && npm run typecheck && npm test && npm run build
 ```
 
+Backend integration tests clear their selected Redis database between cases.
+They use `REDIS_TEST_DB` (default `15`); keep that database dedicated to tests.
+
 All environment variables are validated at boot (Zod) — see `.env.example`.
 Optional Langfuse LLM tracing: set `LANGFUSE_BASE_URL`/`PUBLIC_KEY`/`SECRET_KEY`
 (cloud or `docker compose up -d langfuse`); disabled by default and
@@ -122,7 +125,7 @@ verifier, so the agent cannot bypass grounding.
   (202 → queue → ready/failed/cleanup), rate limiting (unit with injected
   counters + real-Redis window semantics), library, deletion cleanup,
   session isolation, ghost-document protection.
-- Frontend: **17 tests** — SSE parsing, highlight math, upload validation.
+- Frontend: **18 tests** — SSE parsing, cancellation wiring, highlight math, upload validation.
 - CI: GitHub Actions — secret scan → backend (typecheck, tests, build against
   a live Redis) → frontend (typecheck, tests, build).
 - Lint: not configured (not claimed).

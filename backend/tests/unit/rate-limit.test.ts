@@ -136,7 +136,7 @@ describe("createRateLimiter", () => {
     expect(blocked.body.error.code).toBe("RATE_LIMITED");
   });
 
-  it("fails open when the counter is unavailable", async () => {
+  it("rejects with 503 when the counter is unavailable", async () => {
     const app = buildApp(
       {
         ...BASE_OPTIONS,
@@ -149,7 +149,8 @@ describe("createRateLimiter", () => {
     );
 
     const response = await request(app).get("/limited");
-    expect(response.status).toBe(200);
+    expect(response.status).toBe(503);
+    expect(response.body.error.code).toBe("RATE_LIMIT_UNAVAILABLE");
   });
 
   it("skips entirely in NODE_ENV=test unless opted in", async () => {
