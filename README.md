@@ -1,4 +1,4 @@
-# Elcara — Agentic Contract Analyser
+# ContractLens — Agentic Contract Analyser
 
 > **Live Demo:** [agentic-contract-analyser-xbni.vercel.app](https://agentic-contract-analyser-xbni.vercel.app/)  
 > **Backend API:** [agentic-contract-analyser-5pti.onrender.com](https://agentic-contract-analyser-5pti.onrender.com/health)
