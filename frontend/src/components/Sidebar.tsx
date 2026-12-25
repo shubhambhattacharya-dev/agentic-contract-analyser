@@ -83,11 +83,11 @@ export function Sidebar(props: {
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-blue-600 to-indigo-600 text-xs font-bold text-white shadow-sm shadow-blue-500/20">
-            EL
+            CL
           </div>
           <div className="min-w-0">
             <p className="truncate text-base font-bold tracking-tight text-slate-900 dark:text-white">
-              Elcara
+              ContractLens
             </p>
             <p className="truncate text-[11px] font-medium text-slate-500 dark:text-slate-400">
               Verified Contract AI
